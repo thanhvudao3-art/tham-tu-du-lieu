@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thám tử dữ liệu</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap">
+<style>
+/* VOICE: vui, khích lệ, như một ứng dụng học tập cho học sinh lớp 7
+   IDEA: một chặng đường phá án: mỗi nút là một vòng chơi, rương thưởng giữa các chặng, huy hiệu cuối đường
+   PICTURE: con đường nút tròn zig-zag với linh vật kính lúp; trong bài là thẻ câu hỏi lớn kèm biểu đồ
+   COLOUR/TYPE: trắng, xanh lá hành động, xanh dương thông tin, cam thưởng; Nunito tròn, đậm
+   LAYOUT: một cột 600px, thanh trên và thanh tab dưới cố định; trong bài có nút Kiểm tra dưới đáy */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#131f24);--ink:light-dark(#3c3c3c,#f1f7fb);--soft:light-dark(#777777,#9fb3bf);--line:light-dark(#e5e5e5,#37464f);--card:light-dark(#ffffff,#1a2b33);--sub:light-dark(#f7f7f7,#1f333c);
+--g:#58cc02;--gd:#46a302;--gl:light-dark(#d7ffb8,#1f3b13);--b:#1cb0f6;--bd:#1899d6;--bl:light-dark(#ddf4ff,#12364a);--r:#ff4b4b;--rd:#ea2b2b;--rl:light-dark(#ffdfe0,#3f1d1f);--o:#ff9600;--od:#cc7800;--y:#ffc800;--p:#ce82ff;--pd:#a568cc;--lock:light-dark(#e5e5e5,#37464f);--lockd:light-dark(#afafaf,#52656d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:700 17px/1.45 Nunito,'Segoe UI',Arial,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{max-width:600px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+.btn{display:block;width:100%;border:0;border-radius:16px;padding:14px 18px;font-weight:800;font-size:17px;letter-spacing:.5px;text-transform:uppercase;background:var(--g);color:#fff;box-shadow:0 4px 0 var(--gd);transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--gd)}
+.btn:disabled{background:var(--lock);color:var(--lockd);box-shadow:0 4px 0 var(--line);cursor:default}
+.btn.blue{background:var(--b);box-shadow:0 4px 0 var(--bd)}.btn.red{background:var(--r);box-shadow:0 4px 0 var(--rd)}.btn.org{background:var(--o);box-shadow:0 4px 0 var(--od)}
+.btn.ghost{background:transparent;color:var(--b);box-shadow:none;border:2px solid var(--line)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+.ic{width:26px;height:26px;flex:none}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.08)}100%{transform:none;opacity:1}}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+@keyframes rise{from{transform:translateY(0);opacity:1}to{transform:translateY(-60px);opacity:0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:10px 14px;gap:8px}
+.stat{display:flex;align-items:center;gap:5px;font-weight:900;font-size:17px;border:0;background:none;padding:4px}
+.unit{margin:18px 16px 6px;border-radius:16px;color:#fff;padding:14px 18px;display:flex;gap:12px;align-items:center}
+.unit small{display:block;opacity:.9;font-size:13px;text-transform:uppercase;letter-spacing:.5px}
+.unit b{font-size:20px;line-height:1.2;display:block}
+.path{position:relative;padding:52px 0 10px;display:flex;flex-direction:column;align-items:center;gap:26px}
+.node{position:relative;width:74px;height:68px;border:0;border-radius:50%;display:grid;place-items:center;transition:transform .1s;color:#fff}
+.node:active{transform:translateY(5px)}
+.node.lock{background:var(--lock)!important;box-shadow:0 7px 0 var(--line)!important;color:var(--lockd);cursor:not-allowed}
+.node.done{background:var(--y)!important;box-shadow:0 7px 0 #e0a800!important}
+.node.boss{width:92px;height:84px}
+.chest{border:0;background:none;padding:0;width:86px;height:72px}
+.chest.lock{filter:grayscale(1);opacity:.5;cursor:not-allowed}
+.nlab{font-size:14px;color:var(--soft);text-align:center;margin-top:12px;font-weight:800;max-width:150px;line-height:1.2}
+.crowns{position:absolute;right:-12px;bottom:-6px;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:0 6px;font-size:13px;color:var(--o);font-weight:900}
+.cur::before{content:"BẮT ĐẦU";position:absolute;top:-38px;left:50%;transform:translateX(-50%);background:var(--card);color:var(--g);border:2px solid var(--line);border-radius:10px;padding:2px 10px;font-size:13px;font-weight:900;white-space:nowrap;animation:bob 1.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translate(-50%,-5px)}}
+.mascot{position:absolute;width:110px;pointer-events:none}
+.note{color:var(--soft);font-size:13px;text-align:center;padding:10px 24px 110px;font-weight:600}
+.tabs{position:fixed;bottom:0;left:0;right:0;background:var(--bg);border-top:2px solid var(--line);z-index:6}
+.tabs .in{max-width:600px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
+.tab{border:0;background:none;padding:10px 4px 14px;font-weight:900;font-size:13px;color:var(--soft);display:grid;justify-items:center;gap:2px;text-transform:uppercase}
+.tab.on{color:var(--b)}
+.pop{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.pop.show{display:flex}
+.sheet{background:var(--card);width:100%;max-width:600px;border-radius:20px 20px 0 0;padding:22px 20px 26px;display:grid;gap:12px;animation:pop .25s ease}
+.sheet h3{margin:0;font-size:22px;font-weight:900}
+.sheet p{margin:0;color:var(--soft);font-weight:700}
+.sheet input{font:800 18px Nunito,Arial,sans-serif;padding:12px 14px;border:2px solid var(--line);border-radius:14px;background:var(--sub);color:var(--ink);width:100%}
+.lv{display:flex;gap:10px}.lv .btn{flex:1}
+.center{display:grid;justify-items:center;text-align:center;gap:10px}
+</style>
+<section id="home"></section>
+<section id="league" hidden></section>
+<section id="profile" hidden></section>
+
+<style>
+.ltop{display:flex;align-items:center;gap:14px;padding:16px}
+.x{border:0;background:none;padding:4px;color:var(--soft)}
+.bar{flex:1;height:16px;border-radius:10px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--g);border-radius:10px;transition:width .35s;box-shadow:inset 0 -4px 0 rgba(0,0,0,.08)}
+.hearts{display:flex;align-items:center;gap:5px;color:var(--r);font-weight:900}
+.combo{color:var(--o);font-weight:900;font-size:15px;min-height:22px;padding:0 20px;text-align:right}
+.stage{flex:1;padding:4px 20px 170px;position:relative}
+.stage.shake{animation:shake .4s}
+.qh{font-size:22px;font-weight:900;margin:6px 0 16px;line-height:1.3}
+.qh .en{display:block;color:var(--b);font-size:17px;font-style:italic;font-weight:800;margin-top:4px}
+.tag{display:inline-flex;gap:6px;align-items:center;color:var(--b);font-size:13px;text-transform:uppercase;letter-spacing:.6px;font-weight:900;margin-bottom:4px}
+.tag.new{color:var(--o)}
+.opts{display:grid;gap:12px}
+.opts.two{grid-template-columns:1fr 1fr}
+.opt{border:2px solid var(--line);border-bottom-width:4px;background:var(--card);border-radius:14px;padding:12px 14px;text-align:left;font-size:18px;font-weight:800;min-height:56px;display:flex;align-items:center;gap:12px}
+.opt .k{width:28px;height:28px;border:2px solid var(--line);border-radius:8px;display:grid;place-items:center;font-size:14px;color:var(--soft);flex:none}
+.opt.sel{border-color:var(--b);background:var(--bl);color:var(--bd)}
+.opt.ok{border-color:var(--g);background:var(--gl);color:var(--gd);animation:pop .3s}
+.opt.bad{border-color:var(--r);background:var(--rl);color:var(--rd)}
+.opt.gone{opacity:.35;border-style:dashed;pointer-events:none}
+.ipa{color:var(--b);font-weight:700}
+.word{font-size:38px;font-weight:900;line-height:1.1}
+.icard{border:2px solid var(--line);border-radius:20px;padding:20px;display:grid;gap:8px;justify-items:center;text-align:center;animation:pop .3s}
+.say{border:0;background:var(--b);color:#fff;border-radius:16px;box-shadow:0 4px 0 var(--bd);width:60px;height:60px;display:grid;place-items:center}
+.say.big{width:110px;height:110px;border-radius:24px}
+.say svg{width:32px;height:32px}.say.big svg{width:56px;height:56px}
+.fig{width:100%;max-width:420px;margin:0 auto}
+.fig svg{width:100%;height:auto;display:block}
+.hit{cursor:pointer}
+input.type{width:100%;font:800 20px Nunito,Arial,sans-serif;padding:14px 16px;border:2px solid var(--line);border-radius:14px;background:var(--sub);color:var(--ink)}
+.bank,.built{display:flex;flex-wrap:wrap;gap:10px;min-height:58px}
+.built{border-bottom:2px solid var(--line);padding:8px 0 12px;margin-bottom:18px}
+.tile{border:2px solid var(--line);border-bottom-width:4px;border-radius:12px;background:var(--card);padding:8px 14px;font-weight:800;font-size:17px}
+.tile.used{visibility:hidden}
+.col1 .bank,.col1 .built{flex-direction:column;align-items:stretch}
+table.dt{border-collapse:collapse;margin:0 auto 16px;font-size:17px}
+table.dt td,table.dt th{border:2px solid var(--line);padding:6px 12px;text-align:center}
+table.dt th{background:var(--sub)}
+.foot{position:fixed;bottom:0;left:0;right:0;border-top:2px solid var(--line);background:var(--bg);z-index:6}
+.foot .in{max-width:600px;margin:0 auto;padding:16px 20px 22px;display:grid;gap:12px}
+.foot.ok{background:var(--gl);border-color:transparent}.foot.bad{background:var(--rl);border-color:transparent}
+.fb{display:none;align-items:center;gap:12px;font-weight:900;font-size:21px}
+.foot.ok .fb{display:flex;color:var(--gd)}.foot.bad .fb{display:flex;color:var(--rd)}
+.fb small{display:block;font-size:15px;font-weight:700}
+.badge{width:48px;height:48px;border-radius:50%;background:var(--card);display:grid;place-items:center;flex:none}
+.xpf{position:fixed;left:50%;top:40%;transform:translateX(-50%);font-size:34px;font-weight:900;color:var(--o);pointer-events:none;animation:rise .9s ease forwards;z-index:30}
+</style>
+<section id="lesson" hidden></section>
+
+<style>
+.end{padding:36px 24px 30px;display:grid;gap:20px;justify-items:center;text-align:center}
+.end h2{font-size:30px;font-weight:900;margin:0;color:var(--o);line-height:1.15;animation:pop .4s}
+.boxes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%}
+.box{border:2px solid var(--y);border-radius:16px;overflow:hidden;animation:pop .4s both}
+.box:nth-child(2){animation-delay:.12s}.box:nth-child(3){animation-delay:.24s}
+.box small{display:block;background:var(--y);color:#fff;font-weight:900;font-size:13px;padding:4px;text-transform:uppercase}
+.box b{display:block;font-size:22px;padding:12px 4px;font-weight:900}
+.box.g{border-color:var(--g)}.box.g small{background:var(--g)}
+.box.b{border-color:var(--b)}.box.b small{background:var(--b)}
+.cert{border:4px solid var(--y);border-radius:22px;padding:22px;width:100%;background:light-dark(#fffbea,#2b2a14);display:grid;gap:8px}
+.lg{padding:20px 16px 110px;display:grid;gap:16px}
+.shields{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.shield{width:52px;opacity:.35}.shield.on{opacity:1;width:76px;animation:pop .4s}
+.rank{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:10px 12px;border-radius:14px}
+.rank.me{background:var(--bl)}
+.rank .n{font-weight:900;color:var(--soft);text-align:center}
+.zone{font-size:13px;font-weight:900;text-transform:uppercase;text-align:center;padding:4px;border-radius:8px}
+.card2{border:2px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:10px}
+.card2 h3{margin:0;font-size:19px;font-weight:900}
+.card2 p{margin:0;color:var(--soft);font-size:15px}
+textarea{width:100%;min-height:110px;font:600 14px/1.4 ui-monospace,Consolas,monospace;padding:10px;border:2px solid var(--line);border-radius:12px;background:var(--sub);color:var(--ink)}
+.scroll{overflow-x:auto}
+table.res{border-collapse:collapse;font-size:14px;width:100%}
+table.res th,table.res td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;white-space:nowrap}
+table.res td.r{text-align:right}
+.code{word-break:break-all;font:600 13px ui-monospace,Consolas,monospace;background:var(--sub);border-radius:10px;padding:10px}
+</style>
+<section id="done" hidden></section>
+
+<div class="pop" id="pop"><div class="sheet" id="sheet"></div></div>
+<canvas id="fx" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40"></canvas>
+</div>
+
+<script>
+{
+/* ================= DỮ LIỆU ================= */
+const W = [
+ {en:'line graph',ipa:'/ˈlaɪn ɡrɑːf/',vi:'biểu đồ đoạn thẳng',part:'graph'},
+ {en:'title',ipa:'/ˈtaɪtl/',vi:'tiêu đề',part:'title'},
+ {en:'horizontal axis',ipa:'/ˌhɒrɪˈzɒntl ˈæksɪs/',vi:'trục ngang',part:'haxis',st:['HOR-i-zon-tal','hor-I-zon-tal','hor-i-ZON-tal','hor-i-zon-TAL'],sa:2},
+ {en:'vertical axis',ipa:'/ˈvɜːtɪkl ˈæksɪs/',vi:'trục đứng',part:'vaxis',st:['VER-ti-cal','ver-TI-cal','ver-ti-CAL'],sa:0},
+ {en:'data point',ipa:'/ˈdeɪtə pɔɪnt/',vi:'điểm (dữ liệu)',part:'point'},
+ {en:'line segment',ipa:'/laɪn ˈseɡmənt/',vi:'đoạn thẳng',part:'segment'},
+ {en:'value',ipa:'/ˈvæljuː/',vi:'giá trị',part:'value',st:['VAL-ue','val-UE'],sa:0},
+ {en:'trend',ipa:'/trend/',vi:'xu thế',part:'trend'},
+ {en:'increase',ipa:'/ɪnˈkriːs/',vi:'tăng',pic:'up',st:['IN-crease','in-CREASE'],sa:1},
+ {en:'decrease',ipa:'/dɪˈkriːs/',vi:'giảm',pic:'down',st:['DE-crease','de-CREASE'],sa:1},
+ {en:'sharply',ipa:'/ˈʃɑːpli/',vi:'mạnh, đột ngột',pic:'sharp'},
+ {en:'slightly',ipa:'/ˈslaɪtli/',vi:'nhẹ, một chút',pic:'slight'},
+];
+const UNITS=[
+ {name:'Giải phẫu biểu đồ',en:'Parts of a line graph',col:'#58cc02',dk:'#46a302'},
+ {name:'Đọc số liệu',en:'Reading values',col:'#1cb0f6',dk:'#1899d6'},
+ {name:'Xu thế và độ dốc',en:'Trends and steepness',col:'#ce82ff',dk:'#a568cc'},
+ {name:'Vẽ và kể chuyện',en:'Draw and describe',col:'#ff9600',dk:'#cc7800'},
+];
+// t: lesson | chest ; u: unit ; levels: số cấp
+const PATH=[
+ {t:'lesson',u:0,name:'Thành phần biểu đồ',kind:'parts',levels:2},
+ {t:'lesson',u:0,name:'Chạm vào biểu đồ',kind:'tap',levels:1},
+ {t:'chest',u:0},
+ {t:'lesson',u:1,name:'Đọc giá trị',kind:'read',levels:2},
+ {t:'lesson',u:1,name:'Lập bảng từ biểu đồ',kind:'table',levels:1},
+ {t:'chest',u:1},
+ {t:'lesson',u:2,name:'Từ chỉ xu thế',kind:'trend',levels:2},
+ {t:'lesson',u:2,name:'Tính độ thay đổi, tìm đoạn dốc',kind:'slope',levels:1},
+ {t:'chest',u:2},
+ {t:'lesson',u:3,name:'Các bước vẽ biểu đồ',kind:'draw',levels:1},
+ {t:'lesson',u:3,name:'Kể chuyện bằng tiếng Anh',kind:'story',levels:1},
+ {t:'lesson',u:3,name:'Thử thách cuối',kind:'boss',levels:1},
+];
+const LEAGUES=[['Đồng',0,'#cd7f32'],['Bạc',120,'#9aa5b4'],['Vàng',300,'#ffc800'],['Lục bảo',520,'#2ecc71'],['Kim cương',800,'#1cb0f6']];
+
+/* ================= TRẠNG THÁI (lưu trên máy) ================= */
+const KEY='ttdl-progress-v2';
+let S={done:{},best:{},chests:{},xp:0,gems:20,streak:0,last:'',name:'',cls:'',hist:[]};
+try{const t=JSON.parse(localStorage.getItem(KEY)||'null');if(t)S=Object.assign(S,t)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const dstr=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=(a,n)=>shuf(a).slice(0,n);
+const $=id=>document.getElementById(id);
+const nf=v=>String(v).replace('.',',');
+/* ====== CẤU HÌNH CHO GIÁO VIÊN ======
+   Dán địa chỉ Web app của Google Apps Script vào giữa hai dấu nháy (xem HUONG-DAN.md).
+   Để trống thì trò chơi vẫn chạy, kết quả nộp bằng mã. */
+const API_URL='';
+const GS=(typeof google!=='undefined'&&google.script&&google.script.run)?google.script.run:null; // khi chạy ngay trong Google Apps Script
+const REMOTE=!!(GS||API_URL);
+const league=xp=>{let k=0;LEAGUES.forEach((l,i)=>{if(xp>=l[1])k=i});return k};
+
+/* ================= HÌNH ẢNH ================= */
+const I={
+ fire:'<svg class="ic" viewBox="0 0 24 24"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z" fill="#ff9600"/><path d="M12 13c2 2 3 3 3 5a3 3 0 0 1-6 0c0-1 1-2 1-3 1 1 2 0 2-2z" fill="#ffc800"/></svg>',
+ gem:'<svg class="ic" viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 12L2 9z" fill="#1cb0f6"/><path d="M2 9h20L12 21z" fill="#1899d6"/><path d="M6 3l3 6 3-6 3 6 3-6" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.5"/></svg>',
+ bolt:'<svg class="ic" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="#ffc800"/></svg>',
+ heart:'<svg class="ic" viewBox="0 0 24 24"><path d="M12 21s-9-5.5-9-12a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6.5-9 12-9 12z" fill="#ff4b4b"/></svg>',
+ x:'<svg class="ic" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
+ star:'<svg viewBox="0 0 24 24" width="34" height="34"><path d="M12 2l3 7 7 .6-5.4 4.7 1.7 7.2L12 17.8 5.7 21.5l1.7-7.2L2 9.6 9 9z" fill="currentColor"/></svg>',
+ lock:'<svg viewBox="0 0 24 24" width="30" height="30"><rect x="5" y="10" width="14" height="11" rx="3" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="2.5" fill="none"/></svg>',
+ trophy:'<svg viewBox="0 0 24 24" width="42" height="42"><path d="M7 3h10v5a5 5 0 0 1-10 0z" fill="currentColor"/><path d="M7 5H3a4 4 0 0 0 4 5M17 5h4a4 4 0 0 1-4 5" stroke="currentColor" stroke-width="2" fill="none"/><path d="M10 13h4v4h3v3H7v-3h3z" fill="currentColor"/></svg>',
+ sound:'<svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z" fill="#fff"/><path d="M15 8a5 5 0 0 1 0 8M17.5 5.5a8.5 8.5 0 0 1 0 13" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>',
+ check:'<svg viewBox="0 0 24 24" width="30" height="30"><path d="M5 12l5 5 9-10" stroke="#58cc02" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ cross:'<svg viewBox="0 0 24 24" width="26" height="26"><path d="M6 6l12 12M18 6L6 18" stroke="#ff4b4b" stroke-width="3.5" stroke-linecap="round"/></svg>',
+ home:'<svg viewBox="0 0 24 24" width="28" height="28"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg>',
+ cup:'<svg viewBox="0 0 24 24" width="28" height="28"><path d="M7 3h10v5a5 5 0 0 1-10 0z M10 13h4v4h3v3H7v-3h3z" fill="currentColor"/></svg>',
+ user:'<svg viewBox="0 0 24 24" width="28" height="28"><circle cx="12" cy="8" r="4.5" fill="currentColor"/><path d="M3 21a9 7 0 0 1 18 0z" fill="currentColor"/></svg>',
+};
+const SHIELD=(c,txt='')=>`<svg viewBox="0 0 60 70"><path d="M30 3l25 9v20c0 17-11 29-25 35C16 61 5 49 5 32V12z" fill="${c}"/><path d="M30 10l18 7v15c0 12-8 21-18 26z" fill="#fff" opacity=".25"/>${txt?`<text x="30" y="42" text-anchor="middle" font-size="18" font-weight="900" fill="#fff">${txt}</text>`:''}</svg>`;
+const CHEST=(open=false)=>`<svg viewBox="0 0 100 84" aria-label="Rương thưởng"><ellipse cx="50" cy="80" rx="36" ry="4" fill="#000" opacity=".12"/><rect x="12" y="36" width="76" height="40" rx="8" fill="#c97a2b"/><rect x="12" y="36" width="76" height="10" fill="#a8611f"/><rect x="44" y="40" width="12" height="16" rx="3" fill="#ffc800"/>${open?'<path d="M12 36 L20 8 H80 L88 36 Z" fill="#e0913b" transform="rotate(-18 12 36)"/><circle cx="50" cy="30" r="14" fill="#ffc800" opacity=".7"/>':'<path d="M12 38 Q12 12 50 12 Q88 12 88 38 Z" fill="#e0913b"/><rect x="44" y="30" width="12" height="12" rx="3" fill="#ffc800"/>'}<rect x="20" y="36" width="6" height="40" fill="#8a4e17" opacity=".5"/><rect x="74" y="36" width="6" height="40" fill="#8a4e17" opacity=".5"/></svg>`;
+const MASCOT=(mood='happy')=>`<svg viewBox="0 0 120 130" aria-label="Linh vật Thám tử Lúp"><ellipse cx="60" cy="124" rx="34" ry="5" fill="#000" opacity=".12"/><rect x="74" y="82" width="14" height="40" rx="7" transform="rotate(-30 81 102)" fill="#a0522d"/><circle cx="54" cy="58" r="42" fill="#ff9600"/><circle cx="54" cy="58" r="33" fill="#ddf4ff"/><path d="M30 44a26 26 0 0 1 20-14" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="43" cy="56" r="6" fill="#3c3c3c"/><circle cx="65" cy="56" r="6" fill="#3c3c3c"/><circle cx="45" cy="54" r="2" fill="#fff"/><circle cx="67" cy="54" r="2" fill="#fff"/>${mood==='sad'?'<path d="M45 76q9-7 18 0" stroke="#3c3c3c" stroke-width="4" fill="none" stroke-linecap="round"/>':'<path d="M44 70q10 10 20 0" stroke="#3c3c3c" stroke-width="4" fill="none" stroke-linecap="round"/>'}<path d="M20 22l34-12 34 12-34 8z" fill="#3c3c3c"/><rect x="34" y="20" width="40" height="8" rx="3" fill="#58cc02"/></svg>`;
+
+/* biểu đồ giải phẫu */
+const P=[[70,178],[120,160],[170,150],[220,108],[270,78]];
+function anatomy(hl,hit){
+  const on=p=>hl===p||hl==='graph', c=p=>on(p)?'#ff9600':'#1cb0f6', w=p=>on(p)?5:3;
+  let s=`<svg viewBox="0 0 320 230" role="img" aria-label="Biểu đồ đoạn thẳng mẫu">`;
+  s+=`<rect x="2" y="2" width="316" height="226" rx="14" fill="none" stroke="${hl==='graph'?'#ff9600':'var(--line)'}" stroke-width="${hl==='graph'?4:2}"/>`;
+  for(let y=60;y<=180;y+=30)s+=`<line x1="40" y1="${y}" x2="300" y2="${y}" stroke="var(--line)"/>`;
+  s+=`<rect x="80" y="12" width="170" height="28" rx="8" fill="${on('title')?'#fff1dc':'none'}" stroke="${c('title')}" stroke-width="${w('title')}"/><text x="165" y="31" text-anchor="middle" font-size="13" font-weight="800" fill="${on('title')?'#3c3c3c':'currentColor'}">Số sách lớp 7A mượn</text>`;
+  s+=`<line x1="40" y1="200" x2="40" y2="48" stroke="${c('vaxis')}" stroke-width="${w('vaxis')}"/><path d="M34 54l6-10 6 10z" fill="${c('vaxis')}"/>`;
+  s+=`<line x1="40" y1="200" x2="304" y2="200" stroke="${c('haxis')}" stroke-width="${w('haxis')}"/><path d="M298 194l10 6-10 6z" fill="${c('haxis')}"/>`;
+  s+=`<line x1="62" y1="150" x2="262" y2="62" stroke="${on('trend')?'#ff9600':'#ffc800'}" stroke-width="${on('trend')?6:3}" stroke-dasharray="10 7" opacity="${on('trend')?1:.55}"/><path d="M256 56l14 2-8 11z" fill="${on('trend')?'#ff9600':'#ffc800'}" opacity="${on('trend')?1:.55}"/>`;
+  s+=`<polyline points="${P.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#1cb0f6" stroke-width="3"/>`;
+  s+=`<line x1="${P[2][0]}" y1="${P[2][1]}" x2="${P[3][0]}" y2="${P[3][1]}" stroke="${on('segment')?'#ff9600':'#1cb0f6'}" stroke-width="${on('segment')?7:3}"/>`;
+  P.forEach((p,i)=>{const hp=i===4&&on('point');s+=`<circle cx="${p[0]}" cy="${p[1]}" r="${hp?10:6}" fill="${hp?'#ff9600':'#1cb0f6'}" stroke="var(--card)" stroke-width="2"/>`});
+  s+=`<text x="270" y="66" text-anchor="middle" font-size="${on('value')?18:13}" font-weight="900" fill="${on('value')?'#ff9600':'currentColor'}">24</text>`;
+  if(hit){
+    s+=`<g class="hit" data-p="title"><rect x="76" y="8" width="178" height="36" fill="transparent"/></g>`;
+    s+=`<g class="hit" data-p="vaxis"><rect x="26" y="46" width="28" height="150" fill="transparent"/></g>`;
+    s+=`<g class="hit" data-p="haxis"><rect x="56" y="190" width="252" height="24" fill="transparent"/></g>`;
+    s+=`<g class="hit" data-p="trend"><polygon points="58,142 70,160 268,72 258,52" fill="transparent"/></g>`;
+    s+=`<g class="hit" data-p="segment"><polygon points="176,154 166,144 216,102 226,114" fill="transparent"/></g>`;
+    s+=`<g class="hit" data-p="point"><circle cx="${P[4][0]}" cy="${P[4][1]}" r="15" fill="transparent"/></g>`;
+  }
+  return s+'</svg>';
+}
+const PIC={up:[[20,90],[70,70],[120,50],[170,25]],down:[[20,25],[70,45],[120,65],[170,90]],sharp:[[20,30],[70,34],[120,38],[170,98]],slight:[[20,60],[70,57],[120,54],[170,50]]};
+const trendPic=k=>{const p=PIC[k];return `<svg viewBox="0 0 190 110" role="img" aria-label="Minh hoạ"><line x1="10" y1="104" x2="184" y2="104" stroke="var(--line)" stroke-width="3"/><polyline points="${p.map(q=>q.join(',')).join(' ')}" fill="none" stroke="#ff9600" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>${p.map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="6" fill="#ff9600"/>`).join('')}</svg>`};
+const picOf=w=>w.part?anatomy(w.part):trendPic(w.pic);
+/* biểu đồ đọc số liệu: o = {title,xs,ys,lo,hi,step,ys2,names,hide,labels,yl} */
+function chart(o){
+  const L=50,R=14,T=36,B=34,Wd=340,Ht=230,pw=Wd-L-R,ph=Ht-T-B,X=i=>L+pw*(i+.5)/o.xs.length,Y=v=>T+ph-(v-o.lo)/(o.hi-o.lo)*ph;
+  let s=`<svg viewBox="0 0 ${Wd} ${Ht}" role="img" aria-label="${esc(o.title)}"><text x="${Wd/2}" y="18" text-anchor="middle" font-size="13" font-weight="900" fill="currentColor">${esc(o.title)}</text>`;
+  for(let v=o.lo;v<=o.hi+1e-9;v+=o.step)s+=`<line x1="${L}" y1="${Y(v)}" x2="${Wd-R}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--soft)">${nf(+v.toFixed(2))}</text>`;
+  if(o.yl)s+=`<text x="12" y="${T+ph/2}" font-size="11" fill="#1cb0f6" text-anchor="middle" transform="rotate(-90 12 ${T+ph/2})">${esc(o.yl)}</text>`;
+  const ser=[[o.ys,'#1cb0f6']];if(o.ys2)ser.push([o.ys2,'#ff9600']);
+  ser.forEach(([ys,col],k)=>{s+=`<polyline points="${ys.map((v,i)=>X(i)+','+Y(v)).join(' ')}" fill="none" stroke="${col}" stroke-width="3"/>`;
+    ys.forEach((v,i)=>{s+=`<circle cx="${X(i)}" cy="${Y(v)}" r="5" fill="${col}"/>`;if(o.labels!==false&&!(o.hide||[]).includes(i))s+=`<text x="${X(i)}" y="${Y(v)+(k?16:-9)}" text-anchor="middle" font-size="12" font-weight="900" fill="currentColor">${nf(v)}</text>`})});
+  o.xs.forEach((x,i)=>{s+=`<text x="${X(i)}" y="${Ht-14}" text-anchor="middle" font-size="11" fill="var(--soft)">${esc(x)}</text>`});
+  if(o.names)o.names.forEach((n,k)=>{s+=`<line x1="${L+10}" y1="${T+8+k*16}" x2="${L+28}" y2="${T+8+k*16}" stroke="${k?'#ff9600':'#1cb0f6'}" stroke-width="3"/><text x="${L+34}" y="${T+12+k*16}" font-size="11" fill="currentColor">${esc(n)}</text>`});
+  return s+'</svg>';
+}
+const BEAN=(x={})=>chart({title:'Chiều cao của cây đậu (cm)',xs:['Ngày 1','Ngày 2','Ngày 3','Ngày 4','Ngày 5'],ys:[.5,.75,1,1.4,2.5],lo:0,hi:3,step:.5,...x});
+const VIS=(x={})=>chart({title:'Khách quốc tế đến Việt Nam (triệu lượt)',xs:[2015,2016,2017,2018,2019,2020],ys:[8,10,12.9,15.5,18,4],lo:0,hi:20,step:5,...x});
+const FIFA=(x={})=>chart({title:'Viet Nam men’s FIFA ranking',xs:[2016,2017,2018,2019,2020],ys:[134,112,100,94,93],lo:80,hi:140,step:20,...x});
+const SWIM=(x={})=>chart({title:'Tỉ lệ học sinh biết bơi (%)',xs:[2016,2017,2018,2019,2020],ys:[37,46,60,75,90],ys2:[25,32,35,40,45],lo:0,hi:100,step:20,names:['Tỉnh A','Tỉnh B'],...x});
+const BOOK=(x={})=>chart({title:'Số sách lớp 7A mượn (quyển)',xs:['T1','T2','T3','T4','T5','T6'],ys:[8,10,15,12,20,24],lo:0,hi:30,step:10,...x});
+const tbl=(h,r)=>`<table class="dt"><tr>${h.map(x=>`<th>${esc(x)}</th>`).join('')}</tr><tr>${r.map(x=>`<td>${esc(x)}</td>`).join('')}</tr></table>`;
+
+/* ================= HIỆU ỨNG ================= */
+let ac=null;
+function tone(kind){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const t=ac.currentTime;const seq=kind==='ok'?[660,880]:kind==='bad'?[220,170]:[523,659,784,1046];
+ seq.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type=kind==='bad'?'square':'sine';g.gain.setValueAtTime(.0001,t+i*.11);g.gain.exponentialRampToValueAtTime(.14,t+i*.11+.02);g.gain.exponentialRampToValueAtTime(.0001,t+i*.11+.18);o.connect(g).connect(ac.destination);o.start(t+i*.11);o.stop(t+i*.11+.22)})}catch(e){}}
+const canSpeak='speechSynthesis' in window;
+function speak(t){try{const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function confetti(n=140){if(reduce)return;const c=$('fx'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;
+ const cols=['#58cc02','#1cb0f6','#ff9600','#ffc800','#ce82ff','#ff4b4b'];
+ const ps=Array.from({length:n},()=>({x:c.width/2+(Math.random()-.5)*120,y:c.height*.35,vx:(Math.random()-.5)*14,vy:-Math.random()*14-4,s:6+Math.random()*6,r:Math.random()*6,c:cols[Math.floor(Math.random()*6)]}));
+ let f=0;(function step(){x.clearRect(0,0,c.width,c.height);ps.forEach(p=>{p.vy+=.45;p.x+=p.vx;p.y+=p.vy;p.r+=.2;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/3,p.s,p.s*.6);x.restore()});if(++f<110)requestAnimationFrame(step);else x.clearRect(0,0,c.width,c.height)})()}
+function floatXP(t){const d=document.createElement('div');d.className='xpf';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),950)}
+
+/* ================= BÀI TẬP ================= */
+const others=(w,n,f,pool=W)=>pick(pool.filter(x=>x!==w),n).map(f);
+const mc=(o)=>Object.assign({t:'mcq'},o);
+const ex={
+ intro:w=>({t:'intro',w}),
+ en2vi:w=>mc({tag:'Chọn nghĩa đúng',q:`<span class="word" style="font-size:28px">${esc(w.en)}</span>`,say:w.en,opts:shuf([w.vi,...others(w,3,x=>x.vi)]),a:w.vi,w,skill:'Từ vựng'}),
+ vi2en:w=>mc({tag:'Chọn từ tiếng Anh',q:`“${esc(w.vi)}” trong tiếng Anh là gì?`,opts:shuf([w.en,...others(w,3,x=>x.en)]),a:w.en,w,skill:'Từ vựng'}),
+ pic:w=>mc({tag:'Nhìn hình chọn từ',q:'Phần tô màu cam là gì?<span class="en">What is the orange part?</span>',fig:picOf(w),opts:shuf([w.en,...others(w,3,x=>x.en)]),a:w.en,w,skill:'Thành phần biểu đồ'}),
+ listen:w=>mc({tag:'Nghe và chọn',listen:w.en,q:'Bạn nghe thấy từ nào?',opts:shuf([w.en,...others(w,3,x=>x.en)]),a:w.en,w,skill:'Từ vựng'}),
+ type:w=>({t:'type',tag:'Gõ từ tiếng Anh',q:`Viết bằng tiếng Anh: “${esc(w.vi)}”`,hint:'Gợi ý phát âm: '+w.ipa,a:w.en,w,skill:'Từ vựng'}),
+ stress:w=>mc({tag:'Trọng âm',q:`Âm nào được nhấn mạnh trong <b>${esc(w.en.split(' ')[0])}</b>? <span class="ipa">${esc(w.ipa)}</span>`,say:w.en.split(' ')[0],opts:w.st.slice(),a:w.st[w.sa],w,skill:'Từ vựng'}),
+ match:ws=>({t:'match',tag:'Ghép cặp',ws}),
+ tap:w=>({t:'tap',tag:'Chạm vào biểu đồ',q:`Chạm vào <b>${esc(w.en)}</b><span class="en">(${esc(w.vi)})</span>`,a:w.part,w,skill:'Thành phần biểu đồ'}),
+ tapEN:w=>({t:'tap',tag:'Tap the graph',q:`Tap the <b>${esc(w.en)}</b>`,a:w.part,w,skill:'Thành phần biểu đồ'}),
+ num:(o)=>Object.assign({t:'type',tag:'Tính toán',num:true},o),
+};
+const byPart=p=>W.find(w=>w.part===p);
+const PARTS=['title','vaxis','haxis','point','segment','trend'];
+const PW=[1,2,3,4,5,7].map(i=>W[i]);
+const TW=[8,9,10,11].map(i=>W[i]);
+
+const READ1=[
+ ()=>mc({tag:'Đọc biểu đồ',fig:BEAN(),q:'Ngày 4, cây đậu cao bao nhiêu cm?<span class="en">What is the height on Day 4?</span>',opts:['1','1,4','2,5','0,75'],a:'1,4',skill:'Đọc giá trị'}),
+ ()=>mc({tag:'Read the graph',fig:BEAN(),q:'On which day was the height 1 cm?',opts:['Day 2','Day 3','Day 4','Day 5'],a:'Day 3',skill:'Đọc giá trị'}),
+ ()=>mc({tag:'Đọc biểu đồ',fig:VIS(),q:'Năm nào có nhiều lượt khách quốc tế nhất?<span class="en">Which year had the highest value?</span>',opts:['2018','2019','2020','2015'],a:'2019',skill:'Lớn nhất, nhỏ nhất'}),
+ ()=>mc({tag:'Đọc biểu đồ',fig:VIS(),q:'Năm 2017 có bao nhiêu triệu lượt khách?',opts:['10','12,9','15,5','18'],a:'12,9',skill:'Đọc giá trị'}),
+ ()=>mc({tag:'Read the graph',fig:FIFA(),q:'In which year was the ranking 112?',opts:['2016','2017','2018','2019'],a:'2017',skill:'Đọc giá trị'}),
+ ()=>mc({tag:'Đọc biểu đồ',fig:VIS(),q:'Năm nào có ít lượt khách nhất?<span class="en">Which year had the lowest value?</span>',opts:['2015','2016','2020','2019'],a:'2020',skill:'Lớn nhất, nhỏ nhất'}),
+];
+const READ2=[
+ ()=>ex.num({tag:'Gõ đáp án',fig:BEAN({hide:[1]}),q:'Ngày 2 cây đậu cao bao nhiêu cm? (giá trị bị che)<span class="en">Estimate the value on Day 2.</span>',a:'0,75',hint:'Mỗi vạch chia trục đứng là 0,5 cm',skill:'Đọc giá trị'}),
+ ()=>ex.num({tag:'Type the value',fig:VIS(),q:'What is the value in 2018? (million visitors)',a:'15,5',skill:'Đọc giá trị'}),
+ ()=>ex.num({tag:'Gõ đáp án',fig:FIFA(),q:'Thứ hạng năm 2020 là bao nhiêu?',a:'93',skill:'Đọc giá trị'}),
+ ()=>ex.num({tag:'Gõ đáp án',fig:SWIM(),q:'Năm 2018, tỉ lệ học sinh biết bơi của tỉnh B là bao nhiêu %?',a:'35',skill:'Đọc giá trị'}),
+ ()=>mc({tag:'Đọc biểu đồ',fig:SWIM(),q:'Năm 2020, tỉnh nào có tỉ lệ cao hơn?<span class="en">Which province had the higher rate in 2020?</span>',opts:['Tỉnh A','Tỉnh B'],a:'Tỉnh A',skill:'So sánh hai đường'}),
+];
+const TABLE=[
+ ()=>ex.num({tag:'Lập bảng',fig:BOOK(),pre:tbl(['Tuần','T1','T2','T3','T4','T5','T6'],['Số sách','8','10','?','12','20','24']),q:'Điền số còn thiếu vào bảng (tuần 3).',a:'15',skill:'Lập bảng'}),
+ ()=>ex.num({tag:'Lập bảng',fig:BEAN(),pre:tbl(['Ngày','1','2','3','4','5'],['Cao (cm)','0,5','0,75','1','?','2,5']),q:'Điền số còn thiếu vào bảng (ngày 4).',a:'1,4',skill:'Lập bảng'}),
+ ()=>mc({tag:'Lập bảng',fig:BOOK(),q:'Bảng nào đúng với biểu đồ?<span class="en">Which table matches the graph?</span>',opts:['8 – 10 – 15 – 12 – 20 – 24','8 – 10 – 12 – 15 – 20 – 24','10 – 8 – 15 – 12 – 24 – 20'],a:'8 – 10 – 15 – 12 – 20 – 24',skill:'Lập bảng'}),
+ ()=>ex.num({tag:'Lập bảng',fig:VIS(),pre:tbl(['Năm','2015','2016','2017','2018','2019','2020'],['Triệu lượt','8','?','12,9','15,5','18','4']),q:'Điền số còn thiếu vào bảng (năm 2016).',a:'10',skill:'Lập bảng'}),
+ ()=>mc({tag:'Lập bảng',fig:FIFA(),q:'Trong bảng thống kê lập từ biểu đồ này, dòng thứ hai ghi gì?<span class="en">The second row of the table shows…</span>',opts:['Thứ hạng (ranking)','Năm (year)','Tiêu đề (title)'],a:'Thứ hạng (ranking)',skill:'Lập bảng'}),
+];
+const TRENDQ=[
+ ()=>mc({tag:'Xu thế',fig:VIS(),q:'From 2015 to 2019, the number of visitors ___.',opts:['increased','decreased','stayed the same'],a:'increased',skill:'Xu thế'}),
+ ()=>mc({tag:'Xu thế',fig:VIS(),q:'In 2020, the number decreased ___.',opts:['sharply','slightly'],a:'sharply',skill:'Xu thế'}),
+ ()=>mc({tag:'Xu thế',fig:FIFA(),q:'From 2019 to 2020, the ranking number decreased ___.',opts:['sharply','slightly'],a:'slightly',skill:'Xu thế'}),
+ ()=>mc({tag:'Xu thế',fig:BEAN(),q:'Chiều cao cây đậu có xu thế gì?<span class="en">What is the trend?</span>',opts:['Tăng (increase)','Giảm (decrease)','Không đổi (stay the same)'],a:'Tăng (increase)',skill:'Xu thế'}),
+];
+const SLOPE=[
+ ()=>ex.num({fig:BEAN(),q:'Từ ngày 4 đến ngày 5, cây đậu cao thêm bao nhiêu cm?<span class="en">How much did it increase from Day 4 to Day 5?</span>',a:'1,1',hint:'2,5 − 1,4',skill:'Tính độ thay đổi'}),
+ ()=>ex.num({fig:VIS(),q:'Từ 2019 đến 2020, số lượt khách giảm bao nhiêu triệu lượt?',a:'14',skill:'Tính độ thay đổi'}),
+ ()=>mc({tag:'Độ dốc',fig:BEAN(),q:'Đoạn thẳng nào dốc nhất?<span class="en">Which line segment is the steepest?</span>',opts:['Ngày 1 → 2','Ngày 2 → 3','Ngày 3 → 4','Ngày 4 → 5'],a:'Ngày 4 → 5',skill:'Độ dốc'}),
+ ()=>mc({tag:'Độ dốc',q:'Đoạn thẳng càng dốc cho biết điều gì?<span class="en">A steeper segment means the value changes…</span>',opts:['Đại lượng thay đổi càng nhanh (faster)','Đại lượng thay đổi càng chậm (slower)','Đại lượng không đổi'],a:'Đại lượng thay đổi càng nhanh (faster)',skill:'Độ dốc'}),
+ ()=>mc({tag:'So sánh hai đường',fig:SWIM(),q:'Từ 2016 đến 2020, tỉnh nào tăng nhanh hơn?<span class="en">Which province increased faster?</span>',opts:['Tỉnh A','Tỉnh B'],a:'Tỉnh A',why:'A tăng 53 điểm %, B tăng 20 điểm %.',skill:'So sánh hai đường'}),
+ ()=>mc({tag:'Độ dốc',fig:FIFA(),q:'Giai đoạn nào thứ hạng giảm mạnh nhất?<span class="en">When did the ranking number decrease most sharply?</span>',opts:['2016 → 2017','2017 → 2018','2018 → 2019','2019 → 2020'],a:'2016 → 2017',skill:'Độ dốc'}),
+ ()=>ex.num({fig:SWIM(),q:'Tỉ lệ của tỉnh A tăng bao nhiêu điểm phần trăm từ 2016 đến 2020?',a:'53',hint:'90 − 37',skill:'Tính độ thay đổi'}),
+];
+const DRAW=[
+ ()=>({t:'build',tag:'Sắp xếp các bước',col1:true,q:'Sắp xếp 4 bước vẽ biểu đồ đoạn thẳng theo đúng thứ tự.',bank:['Vẽ trục ngang, trục đứng; chọn đơn vị','Chấm các điểm biểu diễn số liệu','Nối các điểm liên tiếp bằng đoạn thẳng','Ghi chú thích, giá trị và tiêu đề'],order:[0,1,2,3],skill:'Các bước vẽ'}),
+ ()=>mc({tag:'Chọn đơn vị trục',q:'Chiều cao cây đậu từ 0,5 cm đến 2,5 cm. Nên chọn mỗi vạch chia trên trục đứng là bao nhiêu?<span class="en">Choose a unit for the vertical axis.</span>',opts:['0,5 cm','5 cm','10 cm'],a:'0,5 cm',skill:'Các bước vẽ'}),
+ ()=>mc({tag:'Chọn trục',pre:tbl(['Giờ','6h','9h','12h','15h','18h'],['°C','25','29','33','34','30']),q:'Nhiệt độ chỉ từ 25 °C đến 34 °C. Trục đứng nên bắt đầu từ đâu để thấy rõ sự thay đổi?',opts:['20 °C','0 °C','100 °C'],a:'20 °C',why:'Số liệu đều lớn thì trục đứng không nhất thiết bắt đầu từ 0.',skill:'Các bước vẽ'}),
+ ()=>mc({tag:'Tìm lỗi sai',pre:tbl(['Tuần','T1','T2','T3','T4','T5','T6'],['Số sách','8','10','15','12','20','24']),fig:BOOK({ys:[8,10,12,12,20,24],labels:false,title:'Biểu đồ bạn Nam vẽ'}),q:'Bạn Nam vẽ sai một điểm. Đó là tuần nào?<span class="en">Which data point is wrong?</span>',opts:['T1','T2','T3','T5'],a:'T3',skill:'Các bước vẽ'}),
+ ()=>mc({tag:'Thành phần',q:'Trục ngang của biểu đồ đoạn thẳng thường biểu diễn gì?<span class="en">The horizontal axis usually shows…</span>',opts:['thời gian (time)','đại lượng (the values)','tiêu đề (the title)'],a:'thời gian (time)',skill:'Thành phần biểu đồ'}),
+];
+const STORY=[
+ ()=>({t:'build',tag:'Sắp xếp câu',fig:VIS(),q:'Dịch: “Biểu đồ cho biết số lượt khách quốc tế.”',a:'The graph shows the number of international visitors',bank:['The','graph','shows','the','number','of','international','visitors','value','title'],skill:'Mô tả bằng tiếng Anh'}),
+ ()=>({t:'build',tag:'Sắp xếp câu',fig:VIS(),q:'Dịch: “Năm 2020 nó giảm mạnh.”',a:'It decreased sharply in 2020',bank:['It','decreased','sharply','in','2020','increased','slightly'],skill:'Mô tả bằng tiếng Anh'}),
+ ()=>({t:'build',tag:'Sắp xếp câu',fig:FIFA(),q:'Dịch: “Năm 2018, thứ hạng là 100.”',a:'In 2018 the ranking was 100',bank:['In','2018','the','ranking','was','100','2019','trend'],skill:'Mô tả bằng tiếng Anh'}),
+ ()=>mc({tag:'Điền vào chỗ trống',fig:FIFA(),q:'The ___ shows the FIFA ranking of Viet Nam’s team from 2016 to 2020.',opts:['graph','value','trend'],a:'graph',skill:'Mô tả bằng tiếng Anh'}),
+ ()=>mc({tag:'Điền vào chỗ trống',fig:FIFA(),q:'From 2016 to 2017, the ranking number ___ sharply, from 134 to 112.',opts:['decreased','increased','slightly'],a:'decreased',skill:'Mô tả bằng tiếng Anh'}),
+ ()=>mc({tag:'Câu bẫy',fig:FIFA(),q:'Số thứ hạng giảm từ 134 xuống 93. Đội tuyển đang…<span class="en">A smaller ranking number means a better team. The team…</span>',opts:['tiến bộ (improved)','đi lùi (got worse)'],a:'tiến bộ (improved)',why:'Số thứ hạng càng nhỏ thì xếp hạng càng cao.',skill:'Xu thế'}),
+];
+const run=a=>a.map(f=>f());
+function build(i,level){
+  const n=PATH[i],L=[];
+  if(n.kind==='parts'){
+    if(level===1){PW.slice(0,3).forEach(w=>L.push(ex.intro(w),ex.en2vi(w)));PW.slice(3).forEach(w=>L.push(ex.intro(w),ex.pic(w)));L.push(ex.match(pick(PW,4)));pick(PW,3).forEach(w=>L.push(ex.vi2en(w)));L.push(ex.match(pick(PW,4)))}
+    else{shuf(PW).slice(0,4).forEach(w=>L.push(canSpeak?ex.listen(w):ex.pic(w)));PW.filter(w=>w.st).forEach(w=>L.push(ex.stress(w)));shuf(PW).forEach(w=>L.push(ex.type(w)))}}
+  else if(n.kind==='tap'){shuf(PARTS).forEach(p=>L.push(ex.tap(byPart(p))));pick(PARTS,3).forEach(p=>L.push(ex.tapEN(byPart(p))));L.push(ex.pic(W[6]))}
+  else if(n.kind==='read'){L.push(ex.intro(W[6]),...run(level===1?READ1:READ2))}
+  else if(n.kind==='table')L.push(...run(TABLE));
+  else if(n.kind==='trend'){
+    if(level===1){TW.forEach(w=>L.push(ex.intro(w),ex.en2vi(w)));L.push(ex.match(TW),...run(TRENDQ))}
+    else{TW.forEach(w=>L.push(canSpeak?ex.listen(w):ex.vi2en(w)));TW.filter(w=>w.st).forEach(w=>L.push(ex.stress(w)));TW.forEach(w=>L.push(ex.type(w)));L.push(...run(pick(TRENDQ,2)))}}
+  else if(n.kind==='slope')L.push(...run(SLOPE));
+  else if(n.kind==='draw')L.push(...run(DRAW));
+  else if(n.kind==='story')L.push(...run(STORY));
+  else{ // boss: trộn tất cả, khó dần
+    pick(W,2).forEach(w=>L.push(ex.vi2en(w)));pick(PARTS,2).forEach(p=>L.push(ex.tapEN(byPart(p))));
+    L.push(...run(pick(READ1,2)),...run(pick(READ2,2)),...run(pick(TABLE,1)),...run(pick(SLOPE,3)),...run(pick(DRAW,2)),...run(pick(STORY,2)),ex.type(pick(W,1)[0]));}
+  return L;
+}
+
+/* ================= MÀN HÌNH CHÍNH ================= */
+const lessonIdx=PATH.map((p,i)=>i).filter(i=>PATH[i].t==='lesson');
+const crowns=i=>S.done[i]||0;
+const prevLesson=i=>{for(let k=i-1;k>=0;k--)if(PATH[k].t==='lesson')return k;return -1};
+const unlocked=i=>{const p=prevLesson(i);return p<0||crowns(p)>0};
+function topbar(){const lg=LEAGUES[league(S.xp)];return `<div class="top"><button class="stat" data-go="league" style="width:38px" aria-label="Hạng ${esc(lg[0])}">${SHIELD(lg[2])}</button><div class="stat" style="color:var(--o)">${I.fire}${S.streak}</div><div class="stat" style="color:var(--b)">${I.gem}${S.gems}</div><div class="stat" style="color:#e0a800">${I.bolt}${S.xp} XP</div></div>`}
+function tabs(on){return `<nav class="tabs"><div class="in">${[['home','Học',I.home],['league','Xếp hạng',I.cup],['profile','Hồ sơ',I.user]].map(([k,l,ic])=>`<button class="tab ${on===k?'on':''}" data-go="${k}">${ic}${l}</button>`).join('')}</div></nav>`}
+function show(id){['home','league','profile','lesson','done'].forEach(k=>$(k).hidden=k!==id);window.scrollTo(0,0)}
+function wire(root){root.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>({home,league:leagueView,profile}[b.dataset.go])())}
+function home(){
+  show('home');
+  const cur=lessonIdx.find(i=>crowns(i)===0&&unlocked(i));
+  const offs=[0,-80,-40,50,90,30,-60,-90,-20,60,80,0];
+  let h=topbar(),u=-1;
+  h+=PATH.map((n,i)=>{let s='';const U=UNITS[n.u];
+    if(n.u!==u){u=n.u;s+=`</div><div class="unit" style="background:${U.col};box-shadow:0 4px 0 ${U.dk}"><div><small>Chặng ${n.u+1} · ${esc(U.en)}</small><b>${esc(U.name)}</b></div></div><div class="path">`}
+    const lock=!unlocked(i);
+    if(n.t==='chest'){const op=S.chests[i];s+=`<div style="transform:translateX(${offs[i]}px);display:grid;justify-items:center"><button class="chest ${lock?'lock':''}" data-c="${i}" aria-label="Rương thưởng${lock?' (chưa mở khoá)':''}">${CHEST(op)}</button><div class="nlab">${op?'Đã mở':'Rương thưởng'}</div></div>`;return s}
+    const c=crowns(i),boss=n.kind==='boss';
+    s+=`<div style="transform:translateX(${offs[i]}px);display:grid;justify-items:center"><button class="node ${boss?'boss':''} ${lock?'lock':c>=n.levels?'done':''} ${i===cur?'cur':''}" style="background:${U.col};box-shadow:0 7px 0 ${U.dk}" data-n="${i}" aria-label="${esc(n.name)}${lock?' (chưa mở khoá)':''}">${lock?I.lock:boss?I.trophy:I.star}${c&&!lock?`<span class="crowns">${c}/${n.levels}</span>`:''}</button><div class="nlab">${esc(n.name)}</div></div>`;return s}).join('').replace(/^<\/div>/,'')+'</div>';
+  h+=`<p class="note">Bản mô phỏng cho tiết luyện tập Bài 19 (Toán 7). ${REMOTE?'Kết quả được gửi về bảng tính của thầy cô.':'Tiến độ chỉ lưu trên trình duyệt của máy đang dùng.'}</p>`+tabs('home');
+  $('home').innerHTML=h;wire($('home'));
+  const first=$('home').querySelector('.path');if(first){first.insertAdjacentHTML('beforeend',`<div class="mascot" style="left:calc(50% + 70px);top:40px">${MASCOT()}</div>`)}
+  $('home').querySelectorAll('.node').forEach(b=>b.onclick=()=>openNode(+b.dataset.n));
+  $('home').querySelectorAll('.chest').forEach(b=>b.onclick=()=>openChest(+b.dataset.c));
+  if(cur!==undefined){const el=$('home').querySelector(`[data-n="${cur}"]`);if(el&&cur>1)el.scrollIntoView({block:'center'})}
+  if(!S.name)askName();
+}
+function askName(){sheet(`<div class="center"><div style="width:120px">${MASCOT()}</div><h3>Chào thám tử mới!</h3><p>Nhập họ tên và lớp để thầy cô nhận được kết quả của em.</p></div><input id="nm" placeholder="Họ và tên" autocomplete="name"><input id="cl" placeholder="Lớp (ví dụ 7A1)"><button class="btn" id="ok">Bắt đầu phá án</button>`,true);
+  $('ok').onclick=()=>{const n=$('nm').value.trim(),c=$('cl').value.trim();if(!n||!c){$('nm').style.borderColor=n?'':'var(--r)';$('cl').style.borderColor=c?'':'var(--r)';return}S.name=n.slice(0,60);S.cls=c.slice(0,20);save();closeSheet()}}
+function openNode(i){
+  const n=PATH[i];if(!unlocked(i)){sheet(`<h3>Chưa mở khoá</h3><p>Hoàn thành vòng trước để mở vòng này nhé!</p><button class="btn" data-close>Đã hiểu</button>`);return}
+  const c=crowns(i);
+  sheet(`<h3>${esc(n.name)}</h3><p>${n.levels>1?'Cấp 1: làm quen, nhận biết · Cấp 2: nghe, gõ đáp án, nâng cao':n.kind==='boss'?'Trộn tất cả dạng bài, chỉ có 3 tim. Vượt qua để nhận huy hiệu Thám tử dữ liệu!':'Vận dụng với biểu đồ trong SGK.'}</p>
+   <div class="lv"><button class="btn" data-lv="1">${c>=1?'Chơi lại cấp 1':'Bắt đầu'}</button>${n.levels>1?`<button class="btn blue" data-lv="2" ${c<1?'disabled':''}>Cấp 2</button>`:''}</div><button class="btn ghost" data-close>Để sau</button>`);
+  $('sheet').querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{closeSheet();start(i,+b.dataset.lv)});
+}
+function openChest(i){
+  if(!unlocked(i)){sheet(`<h3>Rương đang khoá</h3><p>Hoàn thành vòng ngay trước rương để mở.</p><button class="btn" data-close>Đã hiểu</button>`);return}
+  if(S.chests[i]){sheet(`<h3>Rương đã mở</h3><p>Đi tiếp để tìm rương mới nhé!</p><button class="btn" data-close>OK</button>`);return}
+  const g=15+Math.floor(Math.random()*16),x=20;
+  sheet(`<div class="center"><div id="ch" style="width:170px;animation:shake .5s 2">${CHEST(false)}</div><h3 id="cht">Đang mở rương…</h3></div><button class="btn org" id="cb" disabled>Nhận thưởng</button>`,true);
+  setTimeout(()=>{$('ch').innerHTML=CHEST(true);$('ch').style.animation='pop .4s';$('cht').innerHTML=`+${g} kim cương · +${x} XP`;$('cb').disabled=false;confetti();tone('win')},1000);
+  $('cb').onclick=()=>{const before=league(S.xp);S.chests[i]=1;S.gems+=g;S.xp+=x;save();closeSheet();home();promote(before)};
+}
+function promote(before){const k=league(S.xp);if(k>before){const l=LEAGUES[k];setTimeout(()=>{sheet(`<div class="center"><div style="width:110px;animation:pop .5s">${SHIELD(l[2])}</div><h3>Thăng hạng ${esc(l[0])}!</h3><p>Em đã đạt ${S.xp} XP. Tiếp tục phá án để lên hạng cao hơn.</p></div><button class="btn" data-close>Tuyệt vời</button>`);confetti(200);tone('win')},300)}}
+function sheet(h,lockClose){$('sheet').innerHTML=h;$('pop').classList.add('show');$('pop').dataset.lock=lockClose?'1':'';$('sheet').querySelectorAll('[data-close]').forEach(b=>b.onclick=closeSheet)}
+function closeSheet(){$('pop').classList.remove('show')}
+$('pop').onclick=e=>{if(e.target.id==='pop'&&!$('pop').dataset.lock)closeSheet()};
+
+/* ================= XẾP HẠNG ================= */
+const SAMPLE=[['Minh Anh',430],['Gia Huy',380],['Bảo Ngọc',310],['Khánh Linh',260],['Đức Thịnh',190],['Thu Hà',140],['Quốc Bảo',90]];
+function leagueView(){
+  show('league');const k=league(S.xp),l=LEAGUES[k],nx=LEAGUES[k+1];
+  let h=topbar()+`<div class="lg"><div class="shields">${LEAGUES.map((x,i)=>`<div class="shield ${i===k?'on':''}">${SHIELD(i<=k?x[2]:'var(--lock)')}</div>`).join('')}</div>
+   <div class="center"><h2 style="margin:0;font-size:26px;font-weight:900">Hạng ${esc(l[0])}</h2><p style="color:var(--soft);margin:0">${nx?`Còn ${nx[1]-S.xp} XP để lên hạng ${esc(nx[0])}`:'Em đã ở hạng cao nhất!'}</p>
+   <div class="bar" style="width:100%;max-width:360px"><i style="width:${nx?Math.round((S.xp-l[1])/(nx[1]-l[1])*100):100}%;background:${l[2]}"></i></div></div>
+   <div class="card2" id="board"><h3>Bảng xếp hạng lớp ${esc(S.cls||'')}</h3><p>Đang tải…</p></div></div>`+tabs('league');
+  $('league').innerHTML=h;wire($('league'));
+  const render=(rows,sample)=>{const me=(S.name||'Em');let list=rows.slice();if(!list.some(r=>r.me))list.push({name:me,xp:S.xp,me:true});list.sort((a,b)=>b.xp-a.xp);
+    $('board').innerHTML=`<h3>Bảng xếp hạng lớp ${esc(S.cls||'')}</h3>${sample?'<p>Dữ liệu mẫu. Bảng thật của cả lớp hiện khi chạy bản Google của thầy cô.</p>':'<p>Cập nhật theo kết quả gửi về bảng tính.</p>'}
+     ${list.map((r,i)=>`${i===3?'<div class="zone" style="color:var(--g);background:var(--gl)">Vùng thăng hạng ở trên</div>':''}<div class="rank ${r.me?'me':''}"><div class="n">${i+1}</div><div>${esc(r.name)}${r.me?' (em)':''}</div><div style="font-weight:900">${r.xp} XP</div></div>`).join('')}`};
+  if(GS){GS.withSuccessHandler(rows=>render((rows||[]).map(r=>({name:r.name,xp:r.xp,me:r.name===S.name})),false)).withFailureHandler(()=>render(SAMPLE.map(([name,xp])=>({name,xp})),true)).getBoard(S.cls)}
+  else if(API_URL){const t=setTimeout(()=>render(SAMPLE.map(([name,xp])=>({name,xp})),true),10000);
+    fetch(API_URL+'?action=board&cls='+encodeURIComponent(S.cls||'')).then(r=>r.json()).then(rows=>{clearTimeout(t);render((rows||[]).map(r=>({name:String(r.name),xp:+r.xp||0,me:r.name===S.name})),false)}).catch(()=>{clearTimeout(t);render(SAMPLE.map(([name,xp])=>({name,xp})),true)})}
+  else render(SAMPLE.map(([name,xp])=>({name,xp})),true);
+}
+
+/* ================= HỒ SƠ + MÃ KẾT QUẢ + GIÁO VIÊN ================= */
+const sum=s=>{let t=0;for(const ch of s)t=(t*31+ch.charCodeAt(0))%9973;return t};
+function code(){const d={n:S.name,c:S.cls,x:S.xp,s:lessonIdx.map(i=>[crowns(i),S.best[i]??-1]),t:Date.now()};const j=JSON.stringify(d);const b=btoa(unescape(encodeURIComponent(j)));return 'TTDL-'+sum(j)+'-'+b}
+function decode(str){const m=str.trim().match(/^TTDL-(\d+)-(.+)$/);if(!m)return null;try{const j=decodeURIComponent(escape(atob(m[2])));const d=JSON.parse(j);d.ok=sum(j)===+m[1];return d}catch(e){return null}}
+function profile(){
+  show('profile');const k=league(S.xp);
+  let h=topbar()+`<div class="lg"><div class="center"><div style="width:110px">${MASCOT()}</div><h2 style="margin:0;font-size:24px;font-weight:900">${esc(S.name||'Chưa có tên')}</h2><p style="color:var(--soft);margin:0">Lớp ${esc(S.cls||'…')} · Hạng ${esc(LEAGUES[k][0])}</p><button class="btn ghost" id="edit" style="width:auto;padding:8px 16px">Sửa tên, lớp</button></div>
+  <div class="boxes"><div class="box"><small>XP</small><b>${S.xp}</b></div><div class="box b"><small>Kim cương</small><b>${S.gems}</b></div><div class="box g"><small>Chuỗi ngày</small><b>${S.streak}</b></div></div>
+  <div class="card2"><h3>Kết quả từng vòng</h3><div class="scroll"><table class="res"><tr><th>Vòng</th><th>Cấp</th><th>Đúng</th></tr>${lessonIdx.map(i=>`<tr><td>${esc(PATH[i].name)}</td><td>${crowns(i)}/${PATH[i].levels}</td><td class="r">${S.best[i]!=null?S.best[i]+'%':'–'}</td></tr>`).join('')}</table></div></div>
+  <div class="card2"><h3>Nộp kết quả cho thầy cô</h3>${REMOTE?'<p>Kết quả của em được gửi tự động sau mỗi vòng chơi. Mã dưới đây để dự phòng.</p>':'<p>Bấm sao chép rồi dán mã vào nơi thầy cô hướng dẫn (Google Form, Zalo lớp…).</p>'}<div class="code" id="cd">${esc(code())}</div><button class="btn blue" id="cp">Sao chép mã kết quả</button></div>
+  <details class="card2"><summary style="font-weight:900;cursor:pointer">Dành cho giáo viên: tổng hợp mã kết quả</summary><p>Dán các mã học sinh gửi (mỗi mã một dòng). Bảng hiện điểm mới nhất của mỗi em.</p><textarea id="codes" placeholder="TTDL-…"></textarea><div class="scroll" id="tbl"></div><button class="btn ghost" id="cpt">Sao chép bảng (dán vào Excel)</button></details>
+  <button class="btn ghost" id="reset" style="color:var(--r)">Xoá tiến độ trên máy này</button></div>`+tabs('profile');
+  $('profile').innerHTML=h;wire($('profile'));
+  $('edit').onclick=()=>{S.name='';askName()};
+  $('cp').onclick=async()=>{try{await navigator.clipboard.writeText(code());$('cp').textContent='Đã sao chép!'}catch(e){$('cp').textContent='Hãy bôi đen mã ở trên để sao chép'}};
+  let tsv='';
+  $('codes').oninput=()=>{const by={};$('codes').value.split(/\s+/).map(decode).filter(Boolean).forEach(d=>{const k=d.n+'|'+d.c;if(!by[k]||by[k].t<d.t)by[k]=d});
+    const rows=Object.values(by).sort((a,b)=>b.x-a.x),hd=['Họ tên','Lớp','XP',...lessonIdx.map(i=>PATH[i].name),'Hợp lệ'];
+    tsv=[hd.join('\t'),...rows.map(d=>[d.n,d.c,d.x,...d.s.map(([c,b])=>b<0?'':b+'%'),d.ok?'có':'không'].join('\t'))].join('\n');
+    $('tbl').innerHTML=rows.length?`<table class="res"><tr>${hd.map(x=>`<th>${esc(x)}</th>`).join('')}</tr>${rows.map(d=>`<tr><td>${esc(d.n)}</td><td>${esc(d.c)}</td><td class="r">${+d.x||0}</td>${d.s.map(([c,b])=>`<td class="r">${b<0?'–':(+b)+'%'}</td>`).join('')}<td>${d.ok?'có':'<b style="color:var(--r)">không</b>'}</td></tr>`).join('')}</table>`:'<p>Chưa có mã hợp lệ.</p>'};
+  $('cpt').onclick=async()=>{try{await navigator.clipboard.writeText(tsv);$('cpt').textContent='Đã sao chép bảng'}catch(e){$('cpt').textContent='Không sao chép được'}};
+  $('reset').onclick=()=>sheet(`<h3>Xoá toàn bộ tiến độ?</h3><p>Không thể hoàn tác.</p><button class="btn red" id="rs">Xoá</button><button class="btn ghost" data-close>Huỷ</button>`)||($('rs').onclick=()=>{const n=S.name,c=S.cls;S={done:{},best:{},chests:{},xp:0,gems:20,streak:0,last:'',name:n,cls:c,hist:[]};save();closeSheet();home()});
+}
+
+/* ================= BÀI HỌC ================= */
+let G=null;
+function start(i,level){
+  const L=build(i,level);
+  G={i,level,q:L,total:L.length,done:0,hearts:PATH[i].kind==='boss'?3:5,xp:0,right:0,tries:0,combo:0,wrong:new Set(),wrongSkills:[],cur:null,sel:null,state:'ask',t0:Date.now()};
+  show('lesson');next();
+}
+function frame(body,canCheck,label='Kiểm tra'){
+  $('lesson').innerHTML=`<div class="ltop"><button class="x" id="quit" aria-label="Thoát">${I.x}</button><div class="bar"><i style="width:${Math.round(G.done/G.total*100)}%"></i></div><div class="hearts">${I.heart}${G.hearts}</div></div>
+  <div class="combo">${G.combo>=3?`Chuỗi ${G.combo} câu đúng! Combo ×2 XP`:''}</div><div class="stage" id="stage">${body}</div>
+  <div class="foot" id="foot"><div class="in"><div class="fb" id="fb"></div><button class="btn" id="go" ${canCheck?'':'disabled'}>${label}</button></div></div>`;
+  $('quit').onclick=()=>{sheet(`<h3>Bỏ dở vòng này?</h3><p>Tiến độ của vòng này sẽ mất.</p><button class="btn" data-close>Tiếp tục học</button><button class="btn ghost" id="really">Thoát</button>`);$('really').onclick=()=>{closeSheet();home()}};
+}
+const head=e=>(e.tag?`<div class="tag">${esc(e.tag)}</div>`:'')+(G.wrong.has(e)?' <div class="tag" style="color:var(--r)">Làm lại câu sai</div>':'');
+const extra=e=>(e.pre||'')+(e.fig?`<div class="fig" style="margin-bottom:16px">${e.fig}</div>`:'');
+function next(){
+  if(!G.q.length)return finish(true);
+  G.cur=G.q.shift();G.sel=null;G.state='ask';const e=G.cur;
+  if(e.t==='intro'){const w=e.w;
+    frame(`<div class="tag new">Từ mới · New word</div><div class="icard"><button class="say" id="sp" aria-label="Nghe">${I.sound}</button><div class="word">${esc(w.en)}</div><div class="ipa">${esc(w.ipa)}</div><div style="font-size:20px">${esc(w.vi)}</div><div class="fig">${picOf(w)}</div></div>`,true,'Tiếp tục');
+    $('sp').onclick=()=>speak(w.en);if(canSpeak)setTimeout(()=>speak(w.en),300);
+    $('go').onclick=()=>{G.done++;next()};return}
+  if(e.t==='mcq'){
+    frame(`${head(e)}${e.listen?`<div style="display:grid;justify-items:center;margin:10px 0 20px"><button class="say big" id="sp" aria-label="Nghe lại">${I.sound}</button></div>`:''}<div class="qh">${e.say?`<button class="say" id="sp2" style="display:inline-grid;width:44px;height:44px;vertical-align:middle;margin-right:10px" aria-label="Nghe">${I.sound}</button>`:''}${e.q}</div>${extra(e)}<div class="opts ${e.opts.length===4&&e.opts.every(o=>o.length<14)?'two':''}">${e.opts.map((o,k)=>`<button class="opt" data-v="${esc(o)}"><span class="k">${k+1}</span>${esc(o)}</button>`).join('')}</div>`,false);
+    if(e.listen){$('sp').onclick=()=>speak(e.listen);setTimeout(()=>speak(e.listen),300)}
+    if(e.say)$('sp2').onclick=()=>speak(e.say);
+    $('lesson').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(G.state!=='ask')return;$('lesson').querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');G.sel=b.dataset.v;$('go').disabled=false});
+    $('go').onclick=()=>check(G.sel===e.a,e.a);return}
+  if(e.t==='type'){
+    frame(`${head(e)}<div class="qh">${e.q}</div>${extra(e)}<input class="type" id="ty" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="${e.num?'decimal':'text'}" placeholder="${e.num?'Nhập số…':'Gõ tại đây…'}">${e.hint?`<p style="color:var(--soft);font-weight:700">${e.num?'Gợi ý: ':''}<span class="ipa">${esc(e.hint)}</span></p>`:''}`,false);
+    const ty=$('ty');ty.focus({preventScroll:true});ty.oninput=()=>{$('go').disabled=!ty.value.trim()};
+    ty.onkeydown=k=>{if(k.key==='Enter'&&ty.value.trim())$('go').click()};
+    $('go').onclick=()=>{const v=ty.value.trim().toLowerCase().replace(/\s+/g,' ');
+      const ok=e.num?Math.abs(parseFloat(v.replace(',','.'))-parseFloat(e.a.replace(',','.')))<1e-9:v===e.a.toLowerCase();check(ok,e.a)};return}
+  if(e.t==='tap'){
+    frame(`${head(e)}<div class="qh">${e.q}</div><div class="fig" id="tf">${anatomy(null,true)}</div><p style="color:var(--soft);text-align:center">Chạm đúng vào phần đó trên biểu đồ</p>`,false);
+    const bind=()=>$('tf').querySelectorAll('.hit').forEach(h=>h.onclick=()=>{if(G.state!=='ask')return;G.sel=h.dataset.p;$('tf').innerHTML=anatomy(G.sel,true);bind();$('go').disabled=false});bind();
+    $('go').onclick=()=>check(G.sel===e.a,e.w.en);return}
+  if(e.t==='match'){
+    const L=shuf(e.ws),R=shuf(e.ws);let pairs=0,pl=null,pr=null,miss=0;
+    frame(`${head(e)}<div class="qh">Ghép từ với nghĩa<span class="en">Match the pairs</span></div><div class="opts two" id="mt">${L.map((w,k)=>`<button class="opt" data-s="L" data-i="${W.indexOf(w)}">${esc(w.en)}</button><button class="opt" data-s="R" data-i="${W.indexOf(R[k])}">${esc(R[k].vi)}</button>`).join('')}</div>`,false,'Tiếp tục');
+    $('mt').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+      if(b.classList.contains('gone'))return;const side=b.dataset.s;
+      $('mt').querySelectorAll(`.opt[data-s="${side}"]`).forEach(x=>x.classList.remove('sel'));b.classList.add('sel');
+      if(side==='L'){pl=b;speak(W[+b.dataset.i].en)}else pr=b;
+      if(pl&&pr){const ok=pl.dataset.i===pr.dataset.i,a=pl,c=pr;pl=pr=null;
+        [a,c].forEach(x=>{x.classList.remove('sel');x.classList.add(ok?'ok':'bad')});tone(ok?'ok':'bad');
+        setTimeout(()=>{[a,c].forEach(x=>{x.classList.remove('ok','bad');if(ok)x.classList.add('gone')})},ok?350:500);
+        if(ok){pairs++;if(pairs===e.ws.length){G.done++;G.right++;G.tries++;gain(miss?5:10);$('go').disabled=false;$('go').onclick=next}}else{miss++;G.combo=0}}});
+    return}
+  if(e.t==='build'){
+    const bank=shuf(e.bank.map((t,k)=>({t,k})));let built=[];
+    frame(`${head(e)}<div class="qh">${e.q}</div>${extra(e)}<div class="${e.col1?'col1':''}"><div class="built" id="bt"></div><div class="bank" id="bk">${bank.map(b=>`<button class="tile" data-k="${b.k}">${esc(b.t)}</button>`).join('')}</div></div>`,false);
+    const draw=()=>{$('bt').innerHTML=built.map(k=>`<button class="tile" data-k="${k}">${e.col1?(built.indexOf(k)+1)+'. ':''}${esc(e.bank[k])}</button>`).join('');
+      $('bk').querySelectorAll('.tile').forEach(t=>t.classList.toggle('used',built.includes(+t.dataset.k)));
+      $('bt').querySelectorAll('.tile').forEach(t=>t.onclick=()=>{if(G.state!=='ask')return;built=built.filter(x=>x!==+t.dataset.k);draw()});
+      $('go').disabled=!built.length};
+    $('bk').querySelectorAll('.tile').forEach(t=>t.onclick=()=>{if(G.state!=='ask'||built.includes(+t.dataset.k))return;built.push(+t.dataset.k);if(!e.col1)speak(e.bank[+t.dataset.k]);draw()});
+    $('go').onclick=()=>{const ok=e.order?built.join()===e.order.join():built.map(k=>e.bank[k]).join(' ').toLowerCase()===e.a.toLowerCase();check(ok,e.order?e.order.map((k,j)=>(j+1)+'. '+e.bank[k]).join(' · '):e.a)};return}
+}
+function gain(base){G.combo++;const v=G.combo>=3?base*2:base;G.xp+=v;floatXP('+'+v+' XP')}
+function check(ok,answer){
+  if(G.state!=='ask')return;G.state='shown';G.tries++;tone(ok?'ok':'bad');
+  const e=G.cur,foot=$('foot');
+  if(ok){G.done++;G.right++;gain(G.wrong.has(e)?5:10);
+    foot.classList.add('ok');$('fb').innerHTML=`<span class="badge">${I.check}</span><div>${pick(['Tuyệt vời!','Chính xác!','Giỏi quá!','Thám tử xuất sắc!','Excellent!'],1)[0]}${e.w&&e.t!=='tap'?`<small>${esc(e.w.en)} = ${esc(e.w.vi)}</small>`:e.why?`<small>${esc(e.why)}</small>`:''}</div>`;
+    if(e.t==='mcq')$('lesson').querySelectorAll('.opt').forEach(b=>{if(b.dataset.v===e.a)b.classList.add('ok')});}
+  else{G.hearts--;G.combo=0;G.wrong.add(e);G.q.push(e);G.wrongSkills.push(e.skill||'Từ vựng'); // câu sai được hỏi lại cuối vòng
+    $('stage').classList.add('shake');foot.classList.add('bad');$('fb').innerHTML=`<span class="badge">${I.cross}</span><div>Chưa đúng<small>Đáp án: ${esc(answer)}${e.why?' · '+esc(e.why):''}</small></div>`;
+    $('lesson').querySelectorAll('.opt.sel').forEach(b=>b.classList.add('bad'));
+    if(e.t==='tap')$('tf').innerHTML=anatomy(e.a)}
+  const go=$('go');go.textContent='Tiếp tục';go.className='btn'+(ok?'':' red');go.disabled=false;
+  go.onclick=()=>{if(G.hearts<=0)return outOfHearts();next()};
+}
+function outOfHearts(){
+  sheet(`<div class="center"><div style="width:110px">${MASCOT('sad')}</div><h3>Hết tim rồi!</h3><p>Dùng 30 kim cương để có thêm 3 tim, hoặc làm lại vòng này.</p></div><button class="btn blue" id="buy" ${S.gems<30?'disabled':''}>${I.gem} Dùng 30 kim cương (đang có ${S.gems})</button><button class="btn ghost" id="lose">Kết thúc vòng</button>`,true);
+  $('buy').onclick=()=>{S.gems-=30;save();G.hearts=3;closeSheet();next()};
+  $('lose').onclick=()=>{closeSheet();finish(false)};
+}
+function send(win,acc){
+  const r={name:S.name,cls:S.cls,round:PATH[G.i].name,level:G.level,acc,xp:G.xp,total:S.xp,league:LEAGUES[league(S.xp)][0],passed:win?'Hoàn thành':'Chưa xong',minutes:Math.round((Date.now()-G.t0)/6000)/10,wrong:[...new Set(G.wrongSkills)]};
+  S.hist.push({...r,t:Date.now()});S.hist=S.hist.slice(-60);save();
+  if(GS)GS.withFailureHandler(()=>{}).saveResult(r);
+  else if(API_URL)fetch(API_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(r)}).catch(()=>{});
+}
+function finish(win){
+  show('done');const acc=G.tries?Math.round(G.right/G.tries*100):100,boss=PATH[G.i].kind==='boss',before=league(S.xp);
+  if(win){S.done[G.i]=Math.max(crowns(G.i),G.level);S.best[G.i]=Math.max(S.best[G.i]??0,acc);const bonus=acc===100?15:10;G.xp+=bonus;S.xp+=G.xp;S.gems+=acc===100?10:5;
+    const t=dstr(new Date());if(S.last!==t){const y=new Date();y.setDate(y.getDate()-1);S.streak=S.last===dstr(y)?S.streak+1:1;S.last=t}save();confetti();tone('win')}
+  send(win,acc);
+  $('done').innerHTML=`<div class="end"><div style="width:160px;animation:pop .5s">${MASCOT(win?'happy':'sad')}</div>
+   <h2>${win?(boss?'Phá án thành công!':acc===100?'Hoàn hảo, không sai câu nào!':'Hoàn thành vòng chơi!'):'Chưa qua vòng này'}</h2>
+   ${win?`<div class="boxes"><div class="box"><small>XP nhận</small><b>${G.xp}</b></div><div class="box g"><small>Chính xác</small><b>${acc}%</b></div><div class="box b"><small>Chuỗi ngày</small><b>${S.streak}</b></div></div><p style="color:var(--soft);margin:0">+${acc===100?10:5} kim cương${acc===100?' · thưởng hoàn hảo':''}</p>`:'<p style="color:var(--soft)">Không sao, các câu sai sẽ được hỏi lại. Thử lại nhé!</p>'}
+   ${win&&boss?`<div class="cert"><div class="tag new" style="justify-content:center">Huy hiệu</div><div style="font-size:24px;font-weight:900">Thám tử dữ liệu</div><div style="font-size:20px">${esc(S.name)} · ${esc(S.cls)}</div><div style="color:var(--soft)">Hoàn thành Bài 19 – Biểu đồ đoạn thẳng · ${S.xp} XP · ${dstr(new Date())}</div></div>`:''}
+   <button class="btn" id="back">${win?'Tiếp tục':'Thử lại'}</button>${win?'':'<button class="btn ghost" id="home2">Về bản đồ</button>'}</div>`;
+  $('back').onclick=()=>{if(win){home();promote(before)}else start(G.i,G.level)};
+  if($('home2'))$('home2').onclick=home;
+}
+document.addEventListener('keydown',k=>{if($('lesson').hidden||$('pop').classList.contains('show'))return;
+  if(/^[1-9]$/.test(k.key)&&document.activeElement.id!=='ty'){const o=$('lesson').querySelectorAll('.stage .opt')[+k.key-1];if(o&&!o.closest('#mt'))o.click()}
+  if(k.key==='Enter'&&document.activeElement.id!=='ty'){const g=$('go');if(g&&!g.disabled)g.click()}});
+home();
+}
+</script>
+</body>
+</html>
