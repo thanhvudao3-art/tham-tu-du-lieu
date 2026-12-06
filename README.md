@@ -2,17 +2,19 @@
 
 Trò chơi luyện tập Bài 19 *Biểu đồ đoạn thẳng* (Toán 7, Kết nối tri thức), theo kiểu ứng dụng học có chặng đường, rương thưởng, tim, XP và thăng hạng.
 
-## Bước 1. Tạo bảng tính nhận kết quả (khoảng 5 phút)
+## Bước 1. Tạo nơi nhận kết quả (khoảng 5 phút)
 
-1. Vào Google Drive, tạo một **Google Sheet** mới, đặt tên ví dụ *Kết quả Thám tử dữ liệu 7A1*.
-2. Trong Sheet, chọn **Tiện ích mở rộng › Apps Script**.
-3. Xoá hết nội dung có sẵn, dán toàn bộ file `Code.gs`, bấm **Lưu**.
-4. Bấm **Triển khai › Tùy chọn triển khai mới**, chọn loại **Ứng dụng web**:
-   - *Thực thi dưới dạng*: **Tôi** (tài khoản của thầy cô)
+1. Mở **script.google.com** (nên dùng cửa sổ ẩn danh, chỉ đăng nhập một tài khoản Google), bấm **Dự án mới**.
+2. Xoá hết nội dung có sẵn, dán toàn bộ file `Code.gs`, bấm **Lưu**.
+3. Ở ô chọn hàm (cạnh nút *Gỡ lỗi*), chọn **caiDat**, bấm **Chạy**. Google hỏi quyền: **Xem xét quyền › chọn tài khoản › Nâng cao › Đi tới … (không an toàn) › Cho phép**.
+4. Khi chạy xong, phần **Nhật ký thực thi** hiện dòng *ĐÃ CÀI ĐẶT XONG* kèm đường link. Mở link: đó là Google Sheet **Kết quả Thám tử dữ liệu** (đã có một dòng thử) trong Drive của thầy cô.
+5. Bấm **Triển khai › Tùy chọn triển khai mới**, bấm bánh răng, chọn **Ứng dụng web**:
+   - *Thực thi dưới dạng*: **Tôi**
    - *Ai có quyền truy cập*: **Bất kỳ ai**
-5. Bấm **Triển khai**, cấp quyền khi Google hỏi, rồi **sao chép địa chỉ Ứng dụng web** (dạng `https://script.google.com/macros/s/…/exec`).
+6. Bấm **Triển khai** và **sao chép URL ứng dụng web** (kết thúc bằng `/exec`).
+7. Kiểm tra: dán URL đó vào trình duyệt, thêm `?action=board` ở cuối, nhấn Enter. Thấy `[]` là máy chủ đã chạy.
 
-Kết quả học sinh sẽ ghi vào trang tính tên **KetQua**: thời gian, họ tên, lớp, vòng chơi, cấp, độ chính xác, XP, hạng, số phút và các kĩ năng còn sai.
+Mỗi lần sửa mã, phải **Triển khai › Quản lý triển khai › bút chì › Phiên bản mới › Triển khai** thì bản mới mới có hiệu lực.
 
 ## Bước 2. Đưa trò chơi lên web
 
