@@ -209,7 +209,7 @@ const nf=v=>String(v).replace('.',',');
 /* ====== CẤU HÌNH CHO GIÁO VIÊN ======
    Dán địa chỉ Web app của Google Apps Script vào giữa hai dấu nháy (xem HUONG-DAN.md).
    Để trống thì trò chơi vẫn chạy, kết quả nộp bằng mã. */
-const API_URL='';
+const API_URL='https://script.google.com/macros/s/AKfycbxBbMXR0kRNWrwqNe9yOTQVVHmi2myqqSdSajMJzifhISLSb6FS5MrNGlUGLJgImIVP/exec';
 const GS=(typeof google!=='undefined'&&google.script&&google.script.run)?google.script.run:null; // khi chạy ngay trong Google Apps Script
 const REMOTE=!!(GS||API_URL);
 const league=xp=>{let k=0;LEAGUES.forEach((l,i)=>{if(xp>=l[1])k=i});return k};
