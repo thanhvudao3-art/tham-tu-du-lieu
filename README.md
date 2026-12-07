@@ -55,3 +55,13 @@ Nếu không dùng Google Sheet, học sinh vào tab **Hồ sơ › Sao chép m�
 - Tiến độ, XP và rương lưu trên trình duyệt của máy học sinh. Đổi máy hoặc xoá dữ liệu trình duyệt thì bắt đầu lại; các dòng đã gửi về Sheet vẫn còn.
 - Phần nghe phát âm dùng giọng đọc có sẵn của điện thoại hoặc máy tính; máy không có giọng tiếng Anh thì nút loa không phát.
 - Các bảng số liệu "số sách lớp 7A" là số liệu giả định; các biểu đồ còn lại lấy từ SGK.
+
+---
+
+# Toán 8 Phiêu lưu – Ôn tập cuối học kì I
+
+Trò chơi ôn tập Toán 8 (Kết nối tri thức) theo ma trận cuối học kì I, mức Nhận biết và Thông hiểu, nằm trong thư mục `toan8-phieu-luu/`.
+
+- Link cho học sinh: `https://thanhvudao3-art.github.io/tham-tu-du-lieu/toan8-phieu-luu/`
+- Bảng tổng hợp cho giáo viên: thêm `#giao-vien` vào cuối link, dán các mã kết quả học sinh gửi qua Zalo rồi bấm **Tổng hợp**; bấm **Sao chép bảng** để dán vào Excel.
+- Tiến độ của học sinh lưu trên trình duyệt của máy các em.
